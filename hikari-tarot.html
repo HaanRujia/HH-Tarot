@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hikari Oracle</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a96e;
+    --gold-light: #e8d5a3;
+    --deep: #0a0612;
+    --accent: #7c4dbd;
+    --text: #e8dfc8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'Cormorant Garamond', serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 45%, rgba(255,255,255,.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 25%, rgba(255,255,255,.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 60%, rgba(255,255,255,.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 20%, rgba(255,255,255,.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 75%, rgba(255,255,255,.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 80%, rgba(255,255,255,.2) 0%, transparent 100%),
+      radial-gradient(2px 2px at 15% 55%, rgba(201,169,110,.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 75% 35%, rgba(201,169,110,.2) 0%, transparent 100%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    top: -20%; left: 50%; transform: translateX(-50%);
+    width: 80vw; height: 60vh;
+    background: radial-gradient(ellipse, rgba(124,77,189,.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  .container {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 3rem 1.5rem 4rem;
+    width: 100%; max-width: 540px;
+  }
+  .ornament { color: var(--gold); font-size: 1rem; letter-spacing: .5em; opacity: .6; margin: .4rem 0; }
+  h1 {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(1.3rem, 4vw, 1.9rem);
+    color: var(--gold-light); text-align: center;
+    letter-spacing: .15em; text-shadow: 0 0 30px rgba(201,169,110,.4);
+    margin: .4rem 0;
+  }
+  .subtitle { font-size: .95rem; font-style: italic; color: rgba(232,223,200,.4); letter-spacing: .2em; margin-bottom: .8rem; }
+  .date-display { font-size: .75rem; letter-spacing: .12em; color: rgba(232,223,200,.3); margin-bottom: 2.5rem; }
+
+  /* Card */
+  .card-stage { width: 210px; height: 360px; perspective: 1000px; margin-bottom: 2rem; }
+  .card-inner {
+    width: 100%; height: 100%; position: relative;
+    transform-style: preserve-3d;
+    transition: transform .85s cubic-bezier(.4,0,.2,1);
+  }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(201,169,110,.25), 0 20px 50px rgba(0,0,0,.8), 0 0 30px rgba(124,77,189,.15);
+  }
+  .card-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-front { transform: rotateY(180deg); }
+
+  .floating .card-inner { animation: float 3.5s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+
+  .card-back::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 30%, rgba(201,169,110,.07) 50%, transparent 70%);
+    background-size: 200% 200%;
+    animation: shimmer 3s ease-in-out infinite;
+  }
+  @keyframes shimmer { 0%,100%{background-position:0% 0%} 50%{background-position:100% 100%} }
+
+  .revealed .card-face.card-front { animation: glow 3s ease-in-out infinite; }
+  @keyframes glow {
+    0%,100%{box-shadow:0 0 0 1px rgba(201,169,110,.25),0 20px 50px rgba(0,0,0,.8),0 0 30px rgba(124,77,189,.15)}
+    50%{box-shadow:0 0 0 1px rgba(201,169,110,.55),0 20px 50px rgba(0,0,0,.8),0 0 50px rgba(201,169,110,.25)}
+  }
+
+  /* Name & reading */
+  .card-name {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 1.05rem; color: var(--gold-light);
+    text-align: center; letter-spacing: .1em; min-height: 1.6rem;
+    margin-bottom: 1.4rem;
+    text-shadow: 0 0 18px rgba(201,169,110,.5);
+    opacity: 0; transform: translateY(6px);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  .card-name.show { opacity: 1; transform: translateY(0); }
+
+  .reversed-tag {
+    display: inline-block; font-size: .6rem;
+    font-family: 'Cinzel Decorative', cursive;
+    color: var(--accent); border: 1px solid var(--accent);
+    padding: .1rem .5rem; border-radius: 3px;
+    letter-spacing: .12em; margin-left: .5rem; vertical-align: middle;
+  }
+
+  .reading-box {
+    background: rgba(30,18,48,.65);
+    border: 1px solid rgba(201,169,110,.18);
+    border-radius: 12px; padding: 1.6rem 1.8rem;
+    width: 100%; font-size: 1rem; line-height: 1.9;
+    font-style: italic; color: rgba(232,223,200,.82);
+    text-align: center; margin-bottom: 2.2rem;
+    opacity: 0; transform: translateY(8px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .reading-box.show { opacity: 1; transform: translateY(0); }
+  .deco { color: var(--gold); opacity: .45; font-size: .65rem; display: block; }
+  .deco.top { margin-bottom: .6rem; } .deco.bot { margin-top: .6rem; }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    font-family: 'Cinzel Decorative', cursive; font-size: .7rem;
+    letter-spacing: .18em; padding: .85rem 2.2rem;
+    border: 1px solid var(--gold); background: transparent;
+    color: var(--gold-light); cursor: pointer; border-radius: 4px;
+    position: relative; overflow: hidden;
+    transition: color .25s, box-shadow .25s;
+  }
+  .btn::before {
+    content: ''; position: absolute; inset: 0; background: var(--gold);
+    transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+  }
+  .btn:hover::before { transform: scaleX(1); }
+  .btn:hover { color: var(--deep); box-shadow: 0 0 16px rgba(201,169,110,.25); }
+  .btn span { position: relative; z-index: 1; }
+  .btn-reset { border-color: rgba(201,169,110,.35); font-size: .62rem; }
+  .already-msg { text-align: center; font-style: italic; color: rgba(232,223,200,.45); font-size: .9rem; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="ornament">✦ ✦ ✦</div>
+  <h1>Hikari Oracle</h1>
+  <div class="ornament">✦ ✦ ✦</div>
+  <div class="subtitle">one card · one day</div>
+  <div class="date-display" id="dateDisplay"></div>
+
+  <div class="card-stage floating" id="cardStage">
+    <div class="card-inner" id="cardInner">
+      <div class="card-face card-back">
+        <img src="https://files.catbox.moe/b2u4f5.png" alt="Card back">
+      </div>
+      <div class="card-face card-front">
+        <img src="" alt="" id="cardImg">
+      </div>
+    </div>
+  </div>
+
+  <div class="card-name" id="cardName"></div>
+
+  <div class="reading-box" id="readingBox">
+    <span class="deco top">✦</span>
+    <span id="readingText"></span>
+    <span class="deco bot">✦</span>
+  </div>
+
+  <div class="btn-row" id="btnRow">
+    <button class="btn" id="drawBtn"><span>Draw Your Card</span></button>
+  </div>
+  <div style="margin-top:1rem;text-align:center;">
+    <button class="btn btn-reset" id="resetBtn"><span>↺ Reset (Test)</span></button>
+  </div>
+</div>
+
+<script>
+var CARDS = [
+  {name:"The Fool",img:"https://files.catbox.moe/6x96ve.png",
+   u:"A leap into the unknown awaits you. Trust the wind beneath your feet — beginnings hold more magic than endings ever could. Step forward without hesitation.",
+   r:"Recklessness whispers temptation. Pause before you leap; not every cliff leads to flight."},
+  {name:"The Magician",img:"https://files.catbox.moe/bbe5dz.png",
+   u:"All the tools you need are already in your hands. Your will is the wand — point it at what you desire and watch the world rearrange itself for you.",
+   r:"Potential unused becomes a kind of sorrow. Ask what you have been avoiding creating."},
+  {name:"The High Priestess",img:"https://files.catbox.moe/qorl1d.png",
+   u:"Silence is today's oracle. What you seek is already known to the part of you that does not speak in words — listen between breaths.",
+   r:"Hidden things press close to the surface. Secrets, yours or another's, demand gentle attention."},
+  {name:"The Empress",img:"https://files.catbox.moe/yix47y.png",
+   u:"You are invited to bloom. Nourish what is tender, give yourself to pleasure without apology, and trust that abundance is your natural inheritance.",
+   r:"Depletion whispers. Are you giving more than the earth can replenish? Rest is not retreat."},
+  {name:"The Emperor",img:"https://files.catbox.moe/0u00e9.png",
+   u:"Structure is the skeleton of your dream. Build it with steady hands today — discipline and clarity are acts of love toward your future self.",
+   r:"Control tightened beyond reason becomes a cage. Where might you soften without losing ground?"},
+  {name:"The Hierophant",img:"https://files.catbox.moe/stykcv.png",
+   u:"Wisdom lives in tradition, but wisdom also knows when to ask why. Seek a teacher, a ritual, or a truth that transcends the noise of the moment.",
+   r:"Dogma may be limiting what you see. Your own knowing has authority too."},
+  {name:"The Lovers",img:"https://files.catbox.moe/gsjc6c.png",
+   u:"A choice approaches dressed as a feeling. Whether it is a person, a path, or a part of yourself — alignment between heart and mind is today's true north.",
+   r:"Misalignment stirs beneath the surface. What choice have you been avoiding making?"},
+  {name:"The Chariot",img:"https://files.catbox.moe/w0wr0t.png",
+   u:"Victory belongs to those who harness opposing forces without letting either one run free. Move forward — momentum is yours to command today.",
+   r:"Direction feels uncertain. Before accelerating, pause to ensure you know where you are heading."},
+  {name:"Strength",img:"https://files.catbox.moe/nnfuz5.png",
+   u:"The quiet kind of courage is the rarest. You have it. Face what is wild in you — not to defeat it, but to understand it, and in understanding, be free.",
+   r:"Doubt has crept in. Gentleness toward yourself is not weakness; it is the source of your power."},
+  {name:"The Hermit",img:"https://files.catbox.moe/i8psl2.png",
+   u:"Retreat is not withdrawal — it is cultivation. The light you carry is meant first for your own path. Solitude today is tomorrow's clarity.",
+   r:"Isolation has stretched too long. The lantern is for sharing. A small step back toward connection awaits."},
+  {name:"Wheel of Fortune",img:"https://files.catbox.moe/dpq2nn.png",
+   u:"The wheel turns and you are not its passenger — you are its center. Shift your perspective and watch circumstances bend toward opportunity.",
+   r:"Resistance to change slows the wheel's gifts. What cycle are you clinging to that has already completed?"},
+  {name:"Justice",img:"https://files.catbox.moe/mgdf7m.png",
+   u:"Truth does not hide from those who are willing to hold it steady. Act with integrity today and the scales will remember your honesty.",
+   r:"Something in the balance is off. A truth unacknowledged weighs more over time, not less."},
+  {name:"The Hanged Man",img:"https://files.catbox.moe/v9v1ca.png",
+   u:"Surrender is the secret door. The pause that feels like failure is a transformation in disguise — let yourself be suspended in uncertainty a little longer.",
+   r:"The waiting has served its purpose. The moment to move has arrived; stop delaying your own release."},
+  {name:"Death",img:"https://files.catbox.moe/1ulcbq.png",
+   u:"An ending is clearing the altar for something sacred. Do not mourn what is completing — beneath the dissolution, new soil is already forming.",
+   r:"Resistance to an inevitable end prolongs suffering. What would change if you finally let go?"},
+  {name:"Temperance",img:"https://files.catbox.moe/crkrgt.png",
+   u:"Alchemy happens in the middle — not in extremes. Pour yourself between worlds with patience, and you will create something that could not exist in either alone.",
+   r:"Excess has tipped the cup. Restore the slow and sacred rhythm of balance, one small act at a time."},
+  {name:"The Devil",img:"https://files.catbox.moe/apkdod.png",
+   u:"The chains you see are an invitation to look closer — they are looser than they appear. Freedom begins the moment you stop believing the illusion requires your loyalty.",
+   r:"Liberation is within reach. The pattern you thought was fixed has quietly become a choice."},
+  {name:"The Tower",img:"https://files.catbox.moe/m0k3wq.png",
+   u:"What falls today was never your foundation — only the scaffolding. Let it go with all your breath, and find that what remains is indestructible.",
+   r:"The collapse is softer now, or still approaching. Use this moment of grace to prepare rather than resist."},
+  {name:"The Star",img:"https://files.catbox.moe/bx2sfb.png",
+   u:"Hope is not naive — it is a form of precision. You have found your way through the dark, and the light you see ahead is real. Let it guide you onward.",
+   r:"Faith has dimmed. Seek one small, true thing to believe in today, and let it carry you until the sky clears."},
+  {name:"The Moon",img:"https://files.catbox.moe/469fit.png",
+   u:"Intuition speaks in symbols, not sentences. The strange and shifting feelings of today are not madness — they are the map. Trust them gently.",
+   r:"Confusion has been given too much authority. Ground yourself in what is tangible and let clarity return slowly."},
+  {name:"The Sun",img:"https://files.catbox.moe/8pkmbm.png",
+   u:"Joy is not earned — it is allowed. Step into the light without excuses today. Radiance is your birthright, and it asks nothing of you but presence.",
+   r:"Something dims the warmth. The sun has not gone, only softened. Rest and return."},
+  {name:"Judgement",img:"https://files.catbox.moe/yzey40.png",
+   u:"The call has been sounding for some time now. You know what it is asking. Today is the day you answer — not perfectly, but truly.",
+   r:"Self-judgment clouds the call. What if the verdict has already been rendered, and it was mercy?"},
+  {name:"The World",img:"https://files.catbox.moe/e1n6bo.png",
+   u:"You have arrived. This is not the end — it is the beautiful completion of one revolution before the next begins. Celebrate what you have become on this journey.",
+   r:"Completion feels just out of reach. What one thread remains unfinished? Tie it, and the circle closes."}
+];
+
+var drawn = false;
+
+function revealCard(cardIndex, reversed, animate) {
+  var card   = CARDS[cardIndex];
+  var stage  = document.getElementById('cardStage');
+  var inner  = document.getElementById('cardInner');
+  var img    = document.getElementById('cardImg');
+  var nameEl = document.getElementById('cardName');
+  var box    = document.getElementById('readingBox');
+  var txt    = document.getElementById('readingText');
+  var btnRow = document.getElementById('btnRow');
+
+  img.src = card.img;
+  img.style.transform = reversed ? 'rotate(180deg)' : '';
+
+  btnRow.innerHTML = '<p class="already-msg">Your card for today has been drawn.<br>Return tomorrow for your next reading.</p>';
+
+  function finish() {
+    stage.classList.remove('floating');
+    stage.classList.add('revealed');
+    nameEl.innerHTML = card.name + (reversed ? ' <span class="reversed-tag">Reversed</span>' : '');
+    txt.textContent  = reversed ? card.r : card.u;
+    setTimeout(function() {
+      nameEl.classList.add('show');
+      box.classList.add('show');
+    }, 50);
+  }
+
+  if (animate) {
+    stage.classList.remove('floating');
+    setTimeout(function() { inner.classList.add('flipped'); }, 100);
+    setTimeout(finish, 1000);
+  } else {
+    inner.classList.add('flipped');
+    finish();
+  }
+}
+
+function attachDraw() {
+  var btn = document.getElementById('drawBtn');
+  if (!btn) return;
+  btn.addEventListener('click', function() {
+    if (drawn) return;
+    drawn = true;
+    var ci = Math.floor(Math.random() * CARDS.length);
+    var rv = Math.random() < 0.33;
+    revealCard(ci, rv, true);
+  });
+}
+
+function resetOracle() {
+  drawn = false;
+  var inner  = document.getElementById('cardInner');
+  var stage  = document.getElementById('cardStage');
+  var nameEl = document.getElementById('cardName');
+  var box    = document.getElementById('readingBox');
+  var img    = document.getElementById('cardImg');
+  var btnRow = document.getElementById('btnRow');
+
+  inner.classList.remove('flipped');
+  stage.classList.remove('revealed');
+  stage.classList.add('floating');
+  nameEl.classList.remove('show');
+  nameEl.innerHTML = '';
+  box.classList.remove('show');
+  document.getElementById('readingText').textContent = '';
+  img.src = '';
+  img.style.transform = '';
+
+  btnRow.innerHTML = '<button class="btn" id="drawBtn"><span>Draw Your Card</span></button>';
+  attachDraw();
+}
+
+document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+document.getElementById('resetBtn').addEventListener('click', resetOracle);
+attachDraw();
+</script>
+</body>
+</html>
